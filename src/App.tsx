@@ -1,10 +1,15 @@
 import { useState } from 'react'
-import { certifications, facts, moreWork, openSource, profile, roles, skills, squad, work } from './data'
+import { certifications, evals, facts, harness, moreWork, openSource, profile, rag, roles, skills, squad, work } from './data'
 import '@fontsource-variable/hanken-grotesk/wght.css'
+import DataStream from './DataStream'
+import CountUp from './CountUp'
+import { useScrollMotion } from './useScrollMotion'
 import './index.css'
 
 const nav = [
   ['Work', '#work'],
+  ['RAG', '#rag'],
+  ['Evals', '#evals'],
   ['Open source', '#open-source'],
   ['Experience', '#experience'],
   ['Skills', '#skills'],
@@ -24,21 +29,54 @@ function Stack({ items }: { items: string[] }) {
   return <p className="stack">{items.join(', ')}</p>
 }
 
+function ThemeButton() {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
+  function toggle() {
+    const next = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#f6f8f7' : '#0e1311')
+    try {
+      localStorage.setItem('theme', next)
+    } catch {
+      // Storage can be blocked. The switch still works for this visit.
+    }
+    setDark(!dark)
+  }
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  return (
+    <button className="theme" onClick={toggle} aria-label={label} title={label}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </>
+        ) : (
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+        )}
+      </svg>
+    </button>
+  )
+}
+
 function Header() {
   const [open, setOpen] = useState(false)
   return (
     <header className="header">
       <div className="wrap header-row">
         <a href="#top" className="brand">{profile.name}</a>
-        <button className="menu-button" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
-          {open ? 'Close' : 'Menu'}
-        </button>
-        <nav id="nav" className={open ? 'nav open' : 'nav'} aria-label="Main">
-          {nav.map(([label, href]) => (
-            <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>
-          ))}
-          <a href="#contact" onClick={() => setOpen(false)}>Contact</a>
-        </nav>
+        <div className="header-end">
+          <nav id="nav" className={open ? 'nav open' : 'nav'} aria-label="Main">
+            {nav.map(([label, href]) => (
+              <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>
+            ))}
+            <a href="#contact" onClick={() => setOpen(false)}>Contact</a>
+          </nav>
+          <ThemeButton />
+          <button className="menu-button" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
+            {open ? 'Close' : 'Menu'}
+          </button>
+        </div>
       </div>
     </header>
   )
@@ -57,11 +95,12 @@ function Hero() {
         <Out href={profile.github} className="button">GitHub</Out>
         <Out href={profile.linkedin} className="button">LinkedIn</Out>
       </div>
+      <DataStream />
       <dl className="facts">
         {facts.map(f => (
           <div key={f.value}>
             <dt>{f.label}</dt>
-            <dd>{f.value}</dd>
+            <dd><CountUp text={f.value} /></dd>
           </div>
         ))}
       </dl>
@@ -101,6 +140,83 @@ function WorkSection() {
   )
 }
 
+function Rag() {
+  return (
+    <section id="rag" className="section wrap">
+      <div className="section-head">
+        <h2>RAG over 10 million documents</h2>
+        <p>
+          A production system at Spire.AI that answers questions from more than 10 million documents in under 2 seconds,
+          and shows where each answer came from.
+        </p>
+      </div>
+      <div className="flow rag-flow" role="group" aria-label="How a question is answered">
+        <i className="packet" aria-hidden="true" />
+        <ol>
+          {rag.steps.map(s => (
+            <li key={s.name}><strong>{s.name}</strong><span>{s.text}</span></li>
+          ))}
+        </ol>
+      </div>
+      <div className="trio">
+        {rag.decisions.map(d => (
+          <article key={d.title}><h3>{d.title}</h3><p>{d.text}</p></article>
+        ))}
+      </div>
+      <p className="stack rag-stack">{rag.stack.join(', ')}</p>
+      <article className="case">
+        <div className="case-title">
+          <h3>grounded-rag-mcp</h3>
+          <p>My open-source RAG package</p>
+        </div>
+        <div className="case-body">
+          <p className="case-problem">
+            Gives any AI app that supports MCP cited answers from your own documents. Published in Python and TypeScript.
+          </p>
+          <ul>{rag.package.points.map(p => <li key={p}>{p}</li>)}</ul>
+          <p className="repo-links">{rag.package.links.map(l => <Out key={l.url} href={l.url}>{l.label}</Out>)}</p>
+        </div>
+      </article>
+    </section>
+  )
+}
+
+function Evals() {
+  return (
+    <section id="evals" className="section evals">
+      <div className="wrap">
+        <div className="section-head">
+          <h2>Evals and agent harness</h2>
+          <p>
+            An AI agent is only useful if you can trust it. Evals measure how often it is right. The harness is the code
+            around it that stops a mistake from reaching anyone.
+          </p>
+        </div>
+        <div className="scores">
+          {evals.map(e => (
+            <article key={e.title}>
+              <p className="score">{e.score}</p>
+              <h3>{e.title}</h3>
+              <p>{e.text}</p>
+            </article>
+          ))}
+        </div>
+        <div className="controls">
+          <div>
+            <h3>What my harnesses do</h3>
+            <p>Patterns I’ve used in OpenKnowra Studio, the Conversational Data Agent and the Databricks project.</p>
+          </div>
+          <dl>
+            {harness.map(h => (
+              <div key={h.title}><dt>{h.title}</dt><dd>{h.text}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function OpenSource() {
   return (
     <section id="open-source" className="section wrap">
@@ -118,14 +234,17 @@ function OpenSource() {
           </p>
         </div>
         <div className="flow" role="group" aria-label="How the pipeline works">
-          <ol>
-            {squad.steps.map(s => (
-              <li key={s.name}>
-                <strong>{s.name}</strong>
-                <span>{s.text}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="track">
+            <i className="packet" aria-hidden="true" />
+            <ol>
+              {squad.steps.map(s => (
+                <li key={s.name}>
+                  <strong>{s.name}</strong>
+                  <span>{s.text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
           <div className="outcomes">
             <p><strong>All 15 checks pass</strong> The report is published.</p>
             <p><strong>A check fails</strong> The builder gets feedback and retries, up to 3 attempts.</p>
@@ -224,6 +343,7 @@ function Contact() {
 }
 
 export default function App() {
+  useScrollMotion()
   return (
     <>
       <a href="#work" className="skip">Skip to my work</a>
@@ -231,6 +351,8 @@ export default function App() {
       <main>
         <Hero />
         <WorkSection />
+        <Rag />
+        <Evals />
         <OpenSource />
         <Experience />
         <Skills />

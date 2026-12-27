@@ -78,8 +78,8 @@ export const work: Work[] = [
 
 export const moreWork = [
   {
-    title: 'Document search with cited answers',
-    text: 'RAG over 10 million+ documents in under 2 seconds, using hybrid keyword and vector search, cross-encoder reranking and Redis caching.',
+    title: 'Job profile consolidation',
+    text: 'Grouped 42,000 job profiles into 1,343 with a LangGraph pipeline of six LLM stages on Amazon Bedrock.',
   },
   {
     title: 'Workforce demand forecasting',
@@ -111,10 +111,36 @@ export const squad = {
   stack: ['Databricks', 'PySpark', 'Delta Lake', 'LangGraph', 'SQL', 'Amazon Bedrock'],
 }
 
-export const openSource = [
-  {
-    title: 'grounded-rag-mcp',
-    text: 'An MCP server that gives any LLM app cited answers from your own documents. Includes hybrid search, reranking and a built-in eval harness. Published in Python and TypeScript.',
+export const rag = {
+  steps: [
+    { name: 'Split', text: 'Documents are cut into passages by meaning, and each keeps a link to its source' },
+    { name: 'Search twice', text: 'Keyword search finds exact terms. Vector search finds the same idea in other words' },
+    { name: 'Expand', text: 'A Neo4j graph adds related context that search alone would miss' },
+    { name: 'Rerank', text: 'A cross-encoder reads each candidate against the question and keeps the best' },
+    { name: 'Answer', text: 'The model answers from those passages only, and cites them' },
+  ],
+  decisions: [
+    {
+      title: 'Why search two ways',
+      text: 'Vector search often misses codes, names and acronyms. Keyword search misses rephrased questions. Using both covers each one’s blind spot.',
+    },
+    {
+      title: 'Why rerank',
+      text: 'The first search has to be fast, so it is rough. Reranking only the top candidates improves precision without slowing every query.',
+    },
+    {
+      title: 'How it stays under 2 seconds',
+      text: 'Slow, careful steps run on a short list only, and Redis returns repeated questions from cache.',
+    },
+  ],
+  stack: ['Pinecone', 'BM25', 'Neo4j', 'Cross-encoder', 'Redis', 'LangChain', 'Python'],
+  package: {
+    points: [
+      'Combines keyword and vector results by rank (Reciprocal Rank Fusion), so their very different scores never need to be compared.',
+      'Refuses to answer when the evidence is too weak, instead of guessing.',
+      'Measures its own retrieval with hit rate, MRR and recall@k on labeled questions.',
+      'Runs locally with no API keys, and shows the score from every stage for debugging.',
+    ],
     links: [
       { label: 'PyPI', url: 'https://pypi.org/project/grounded-rag-mcp/' },
       { label: 'npm', url: 'https://www.npmjs.com/package/grounded-rag-mcp' },
@@ -122,6 +148,23 @@ export const openSource = [
       { label: 'TypeScript code', url: 'https://github.com/chetan1521/grounded-rag-mcp-ts' },
     ],
   },
+}
+
+export const harness = [
+  { title: 'Limited access', text: 'Agents get read-only tools. In the Databricks project, every query is parsed, and only one safe SELECT on approved tables can run.' },
+  { title: 'Recovery', text: 'Failed steps retry, a stopped run continues where it left off, and duplicate writes are blocked.' },
+  { title: 'Hard limits', text: 'Each Databricks run is capped at 3 build attempts, 15 model calls, 120,000 tokens and 30 minutes.' },
+  { title: 'Code has the final say', text: 'A model can make a decision stricter, never looser. If a check fails, nothing is published.' },
+  { title: 'Full trace', text: 'Every prompt, reply, query and decision is saved, so a wrong answer can be traced to its cause.' },
+]
+
+export const evals = [
+  { score: '0 in 80', title: 'wrong numbers published', text: '10 models on Amazon Bedrock ran 8 cases each, on the DuckDB version of the revenue project.' },
+  { score: '13 of 13', title: 'data changes handled correctly', text: 'Renamed columns, changed units and other faults, in local Spark tests with a mock model.' },
+  { score: '10 of 10', title: 'deliberately wrong agents caught', text: 'I broke the builder on purpose to prove the verifier notices, in the same local tests.' },
+]
+
+export const openSource = [
   {
     title: 'MCP Agent Chatbot',
     text: 'A LangGraph chatbot in which Claude queries live MongoDB data through the Model Context Protocol, with Redis caching repeat questions.',
@@ -145,7 +188,6 @@ export const roles = [
     title: 'Software Development Engineer',
     points: [
       'Build OpenKnowra Studio, data and browser agents, and the AI services behind enterprise and consumer products.',
-      'Consolidated 42,000 job profiles into 1,343 with a LangGraph pipeline of six LLM stages on Amazon Bedrock.',
       'Deliver product integration and migration directly with enterprise customer teams.',
     ],
   },
